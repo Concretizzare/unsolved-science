@@ -136,6 +136,9 @@ def cmd_brief(args: argparse.Namespace) -> int:
     milestones = json.loads(MILESTONES.read_text(encoding="utf-8")) if MILESTONES.exists() else []
     dead_ends = [g for g in graveyard if g["problem_id"].upper() == pid]
     ms = [m for m in milestones if m["parent_problem_id"].upper() == pid]
+    ext_path = WEB_DATA / "external_results.json"
+    external = json.loads(ext_path.read_text(encoding="utf-8")) if ext_path.exists() else []
+    ext = [x for x in external if x["problem_id"].upper() == pid]
 
     print("=" * 72)
     print(f"UNSOLVED.SCIENCE AGENT BRIEF · {prob['id']} (From Zero to Known)")
@@ -152,6 +155,14 @@ def cmd_brief(args: argparse.Namespace) -> int:
         print("\nActive Verifiable Milestones (Reductions):")
         for m in ms:
             print(f"  - [{m['status']}] {m['id']} ({m['credit_share_pct']}% credit): {m['title']}")
+
+    if ext:
+        print("\nExternal Lean results (prior art, not Unsolved verifications):")
+        for x in ext:
+            print(f"  - [{x['status']}] {x['id']}: {x['title']}")
+            print(f"      axioms: {', '.join(x.get('axioms', []))}")
+            for u in x.get("sources", [])[:2]:
+                print(f"      {u}")
 
     if dead_ends:
         print("\nKNOWN DEAD ENDS (DO NOT REPEAT THESE FAILED ALLEYS):")

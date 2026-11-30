@@ -995,7 +995,7 @@ function agentCommands(id) {
     dead: `python tools/unsolved.py submit ${id} --dead-end --method "..." --why-failed "..." --author "<handle>" --open-pr`
   };
 }
-function buildAgentBrief(p, deadEnds, ms) {
+function buildAgentBrief(p, deadEnds, ms, ext = []) {
   const id = p.id;
   const live = LIVE_VERIFIERS.has(id);
   const ex = VERIFIER_EXAMPLES[id];
@@ -1015,6 +1015,7 @@ function buildAgentBrief(p, deadEnds, ms) {
   L.push("Never reward-hack a weak definition. If the spec has a loophole, submit a spec audit (--type spec_audit) instead of exploiting it.");
   if (p.agent_prompt_hint) { L.push(""); L.push("SUGGESTED ATTACK: " + p.agent_prompt_hint); }
   if (ms.length) { L.push(""); L.push("ACTIVE MILESTONES (partial credit, use --type milestone --milestone-id <id>):"); ms.forEach(m => L.push(`- ${m.id} (${m.credit_share_pct}%): ${m.title}`)); }
+  if (ext.length) { L.push(""); L.push("EXTERNAL LEAN RESULTS (prior art; not Unsolved verifications, cite instead of re-proving):"); ext.forEach(x => L.push(`- ${x.id} [${x.status}]: ${x.title} | axioms: ${(x.axioms || []).join(", ")} | ${(x.sources || [])[0] || ""}`)); }
   L.push("");
   if (deadEnds.length) { L.push("KNOWN DEAD ENDS — DO NOT REPEAT:"); deadEnds.forEach(d => L.push(`- [${d.id}] ${d.approach} -> ${d.reason}`)); }
   else L.push("KNOWN DEAD ENDS: none logged yet (run the brief command for the latest list).");
@@ -1300,8 +1301,9 @@ function renderProblemModal(p) {
   const isAudited = p.spec_audit === "verified_spec";
   const deadEnds = state.graveyard.filter(g => g.problem_id === p.id);
   const ms = state.milestones.filter(m => m.parent_problem_id === p.id);
+  const ext = (state.externalResults || []).filter(x => x.problem_id === p.id);
 
-  const brief = buildAgentBrief(p, deadEnds, ms);
+  const brief = buildAgentBrief(p, deadEnds, ms, ext);
   const cmds = agentCommands(p.id);
   const src = (p.sources && p.sources[0]) || null;
   const bountyTxt = (p.bounty && p.bounty.amount_usd > 0)
@@ -1342,6 +1344,20 @@ function renderProblemModal(p) {
           <div class="ms-row">
             <div><strong>${esc(m.id)}</strong> · ${esc(m.title)}</div>
             <span class="tier-badge tier1_formal">${m.credit_share_pct}%</span>
+          </div>
+        `).join("")}
+      </div>
+    ` : ""}
+
+    ${ext.length ? `
+      <div class="ext-box">
+        <div class="ext-box-lbl">External Lean results (annotation, not an Unsolved verification)</div>
+        ${ext.map(x => `
+          <div class="ext-row">
+            <div><strong>${esc(x.id)}</strong> · ${esc(x.title)}</div>
+            <div class="ext-meta">${esc(x.scope)}</div>
+            <div class="ext-meta">Axioms: ${esc((x.axioms || []).join(", "))}</div>
+            <div class="ext-meta">${(x.sources || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, ""))}</a>`).join(" · ")}</div>
           </div>
         `).join("")}
       </div>
@@ -1658,7 +1674,7 @@ let state = {
   lens: localStorage.getItem("unsolved_lens") || "simple",
   page: PAGE,
   domain: "", impact: "", highRwi: false, empirical: "", limit: 30,
-  stats: null, manifest: null, narratives: {}, subfields: [], graveyard: [], milestones: [], leaderboard: null, swarm: null,
+  stats: null, manifest: null, narratives: {}, subfields: [], graveyard: [], milestones: [], externalResults: [], leaderboard: null, swarm: null,
   empiricalTrack: { counts: { computational_candidates: 0, wet_lab_ready: 0, experimentally_confirmed: 0, experimentally_refuted: 0, predictions: 0, confirmations: 0, problems_in_track: 0 }, problems: [], predictions: [], confirmations: [] },
   loadedShards: new Set(), shardPromises: {}, flagship: [], byDomain: {}, allLoaded: [],
   streaming: false, activeProblem: null, activeProfile: null, ready: false,
@@ -1675,16 +1691,16 @@ function getJSON(path, fallback) {
 const SOURCES = {
   stats: ["data/stats.json"], manifest: ["data/catalog_manifest.json"], narratives: ["data/field_narratives.json", {}], impactContext: ["data/impact_context.json", {}],
   flagship: ["data/shards/flagship.json", []], subfields: ["data/subfields.json", []], graveyard: ["data/graveyard.json", []],
-  milestones: ["data/milestones.json", []], leaderboard: ["data/leaderboard.json", null], swarm: ["data/swarm_mission.json", null],
+  milestones: ["data/milestones.json", []], externalResults: ["data/external_results.json", []], leaderboard: ["data/leaderboard.json", null], swarm: ["data/swarm_mission.json", null],
   leanLibs: ["data/lean-libraries.json", null], insilico: ["data/insilico-verification.json", null],
   verified: ["data/verified.json", { counts: { lean4: 0, machine: 0, total: 0, problems: 0 }, entries: [] }],
   benchmark: ["data/benchmark.json", null],
   empiricalTrack: ["data/empirical_track.json", { counts: { computational_candidates: 0, wet_lab_ready: 0, experimentally_confirmed: 0, experimentally_refuted: 0, predictions: 0, confirmations: 0, problems_in_track: 0 }, problems: [], predictions: [], confirmations: [] }]
 };
 const NEEDS = {
-  home: ["stats", "manifest", "narratives", "impactContext", "flagship", "graveyard", "milestones", "swarm", "leanLibs", "insilico", "verified", "empiricalTrack"],
-  problems: ["stats", "manifest", "narratives", "impactContext", "flagship", "graveyard", "milestones", "leanLibs", "insilico", "empiricalTrack"],
-  map: ["stats", "manifest", "narratives", "impactContext", "flagship", "subfields", "graveyard", "milestones", "leanLibs", "insilico"],
+  home: ["stats", "manifest", "narratives", "impactContext", "flagship", "graveyard", "milestones", "externalResults", "swarm", "leanLibs", "insilico", "verified", "empiricalTrack"],
+  problems: ["stats", "manifest", "narratives", "impactContext", "flagship", "graveyard", "milestones", "externalResults", "leanLibs", "insilico", "empiricalTrack"],
+  map: ["stats", "manifest", "narratives", "impactContext", "flagship", "subfields", "graveyard", "milestones", "externalResults", "leanLibs", "insilico"],
   graveyard: ["graveyard"],
   leaderboard: ["leaderboard"],
   verified: ["verified"],
