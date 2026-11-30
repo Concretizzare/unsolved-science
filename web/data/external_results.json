@@ -12,7 +12,7 @@
       "Quot.sound"
     ],
     "independent_checks": "Lean FRO + Mathlib Initiative joint statement (2026-11-21); comparator + con-leche/con-ron, nanoda, lean4lean (A. Sutherland, M. Rubinstein).",
-    "catalog_status_note": "Catalog status left 'open' pending maintainer decision; this entry is an annotation, not an Unsolved CI verification.",
+    "catalog_status_note": "Catalog status set to 'solved' with resolution.type = 'external' (2026-11-30). Not solved on Unsolved: no points, no leaderboard credit, not a /verified platform result.",
     "sources": [
       "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
       "https://math.mit.edu/~drew/grh/index.html",
@@ -20,7 +20,8 @@
       "https://github.com/lsernau/grh-lean"
     ],
     "reviewed_on": "2026-11-30",
-    "counts_as_unsolved_verification": false
+    "counts_as_unsolved_verification": false,
+    "human_understanding_note": "Kernel-checked and certified, but human understanding of the new ideas in the 17-million-line proof is still pending (Lean FRO: the community still has to explain them)."
   },
   {
     "id": "MATH-10361.EXT1",
@@ -35,14 +36,15 @@
       "Quot.sound"
     ],
     "independent_checks": "Same checks as MATH-10362.X1 (five headline theorems checked against the challenge file).",
-    "catalog_status_note": "Catalog status left 'open' pending maintainer decision; this entry is an annotation, not an Unsolved CI verification.",
+    "catalog_status_note": "Catalog status set to 'solved' with resolution.type = 'external' (2026-11-30). Not solved on Unsolved: no points, no leaderboard credit, not a /verified platform result.",
     "sources": [
       "https://math.mit.edu/~drew/grh/index.html",
       "https://math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/",
       "https://github.com/lsernau/grh-lean"
     ],
     "reviewed_on": "2026-11-30",
-    "counts_as_unsolved_verification": false
+    "counts_as_unsolved_verification": false,
+    "human_understanding_note": "Kernel-checked and certified, but human understanding of the new ideas in the 17-million-line proof is still pending (Lean FRO: the community still has to explain them)."
   },
   {
     "id": "MATH-10360.EXT1",

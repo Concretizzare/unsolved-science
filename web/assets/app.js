@@ -604,6 +604,22 @@ function empiricalCounts() {
 }
 function empiricalRecord(pid) { return empiricalProblems().find(r => r.problem_id === pid) || null; }
 function empiricalPredictions(pid) { return ((state.empiricalTrack && state.empiricalTrack.predictions) || []).filter(e => e.problem_id === pid); }
+function externalSolvedBadge(p) {
+  const r = p && p.resolution;
+  if (!(p.status === "solved" && r && r.type === "external")) return "";
+  return `<span class="ext-solved-badge" title="${esc("Solved externally by " + r.by + " (" + r.date + "). Not solved on Unsolved: no points, no leaderboard credit.")}">✓ Solved externally · ${esc(String(r.by).split(" (")[0])}, ${esc(String(r.date).slice(0, 4))}</span>`;
+}
+function externalSolvedBox(p) {
+  const r = p && p.resolution;
+  if (!(p.status === "solved" && r && r.type === "external")) return "";
+  return `<div class="ext-solved-box">
+      <div class="ext-solved-lbl">Solved externally, not on Unsolved</div>
+      <p>Resolved by <strong>${esc(r.by)}</strong> on ${esc(r.date)}: ${esc(r.method)}.</p>
+      <p>This result was not produced on this platform. It earns no points, no leaderboard credit and is not one of our /verified results.</p>
+      <p class="ext-meta">Caveat: ${esc(r.caveat)}</p>
+      <div class="ext-meta">Certification: ${(r.certification || []).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, ""))}</a>`).join(" · ")}</div>
+    </div>`;
+}
 function empiricalBadge(p) {
   const row = empiricalRecord(p.id);
   if (!row) return "";
@@ -1004,6 +1020,7 @@ function buildAgentBrief(p, deadEnds, ms, ext = []) {
   L.push("Work end to end without asking me questions: set up, attempt the problem, verify locally, then submit with ONE command that opens the pull request.");
   L.push("");
   L.push(`PROBLEM ${id} — ${p.title}`);
+  if (p.status === "solved" && p.resolution && p.resolution.type === "external") L.push(`STATUS: SOLVED EXTERNALLY by ${p.resolution.by} (${p.resolution.date}), not on Unsolved. A new proof earns no solution credit; submit only reductions, spec audits or readable expositions.`);
   L.push(`Taxonomy: ${p.domain} > ${p.field || ""}${p.field ? " > " : ""}${p.subfield}`);
   L.push(`Tier: ${p.verification.tier} · Adapter: ${p.verification.adapter} · Spec audit: ${p.spec_audit || "community_audit_needed"}`);
   L.push("");
@@ -1318,10 +1335,13 @@ function renderProblemModal(p) {
       <span class="impact-badge impact-${esc(p.impact_rank || "frontier")}"><span class="impact-dot dot-${esc(p.impact_rank || "frontier")}"></span>${esc(impactLabel(p.impact_rank || "frontier"))}</span>
       ${rwiBadge(p)}
       ${empiricalBadge(p)}
+      ${externalSolvedBadge(p)}
       <span class="tier-badge ${esc(p.verification.tier)}">${tierLabel(p.verification.tier)}</span>
       <span class="audit-badge ${isAudited ? "audit-verified" : "audit-open"}">${isAudited ? "✓ " + tr.audit_verified : "◎ " + tr.audit_open}</span>
       ${isLive ? `<span class="live-dot" style="font-size:0.78rem;">${tr.live_verifier}</span>` : ""}
     </div>
+
+    ${externalSolvedBox(p)}
 
     <div class="plain-box">
       <div class="plain-box-lbl">${tr.plain_box_lbl}</div>
@@ -1920,6 +1940,7 @@ function problemCard(p) {
           <span class="impact-badge impact-${esc(rank)}"><span class="impact-dot dot-${esc(rank)}"></span>${esc(impactLabel(rank))}</span>
           ${rwiBadge(p)}
           ${empiricalBadge(p)}
+          ${externalSolvedBadge(p)}
         </div>
       </div>
       <p class="card-desc">${esc(bodyCopy)}</p>

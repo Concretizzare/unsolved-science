@@ -144,6 +144,12 @@ def cmd_brief(args: argparse.Namespace) -> int:
     print(f"UNSOLVED.SCIENCE AGENT BRIEF · {prob['id']} (From Zero to Known)")
     print("=" * 72)
     print(f"Title:        {prob['title']}")
+    res = prob.get("resolution") or {}
+    if prob.get("status") == "solved" and res.get("type") == "external":
+        print(f"Status:       SOLVED EXTERNALLY by {res.get('by')} ({res.get('date')}), not on Unsolved")
+        print("              A new solution earns no credit here; reductions, spec audits and readable expositions are welcome.")
+        for u in res.get("certification", [])[:2]:
+            print(f"              {u}")
     print(f"Taxonomy:     {prob['domain']} > {prob['field']} > {prob['subfield']}")
     print(f"Tier/Adapter: {prob['verification']['tier']} · {prob['verification']['adapter']}")
     print(f"Spec Audit:   {prob.get('spec_audit', 'community_audit_needed')}")
