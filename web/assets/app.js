@@ -1494,6 +1494,14 @@ const UI_EXTRA = {
     vf_home_sub: "Lean 4 formal proofs and results a registered verifier accepted. Spec audits and dead ends live elsewhere.",
     vf_cta: "See all", vf_all: "All", vf_filter_lean4: "Lean 4 proofs", vf_filter_machine: "Verified results",
     vf_badge_lean4: "Lean 4 Verified", vf_badge_machine: "Verified",
+    vf_rv_independent: "Statement reviewed", vf_rv_disputed: "Statement disputed", vf_rv_self: "Fidelity documented", vf_rv_unreviewed: "Statement not yet reviewed",
+    vf_rv_independent_t: "An independent reviewer checked that the formal statement matches the original problem.",
+    vf_rv_disputed_t: "An independent reviewer found that the formal statement does not capture the original problem.",
+    vf_rv_self_t: "The submitter documented statement fidelity, prior work and a proof sketch. No independent review yet.",
+    vf_rv_unreviewed_t: "Machine-checked proof. Whether the formal statement is the original problem has not been independently reviewed yet.",
+    vf_rv_note: "Machine-checked means the proof is correct. Whether the formal statement captures the original problem is a separate human check, shown on each entry.",
+    vf_rv_count: "Statements reviewed", vf_sketch: "Proof sketch", vf_fidelity: "Statement fidelity",
+    vf_scope: { full_problem: "Full problem", sub_question: "Sub-question", special_case: "Special case", counterexample: "Counterexample", partial_progress: "Partial progress", statement_only: "Statement only", supporting_lemmas: "Supporting lemmas" },
     vf_count_lean4: "Lean 4 proofs", vf_count_machine: "Verified results", vf_count_problems: "Problems",
     vf_proof: "Proof", vf_artifact: "Artifact", vf_submission: "Submission", vf_problem: "Problem",
     vf_solution: "Solution", vf_milestone: "Milestone", vf_empty: "Nothing in this filter.",
@@ -1562,6 +1570,14 @@ const UI_EXTRA = {
     vf_home_sub: "Preuves formelles Lean 4 et résultats acceptés par un vérificateur enregistré. Les audits et les impasses sont ailleurs.",
     vf_cta: "Voir tout", vf_all: "Toutes", vf_filter_lean4: "Preuves Lean 4", vf_filter_machine: "Résultats vérifiés",
     vf_badge_lean4: "Lean 4 vérifié", vf_badge_machine: "Vérifié",
+    vf_rv_independent: "Énoncé relu", vf_rv_disputed: "Énoncé contesté", vf_rv_self: "Fidélité documentée", vf_rv_unreviewed: "Énoncé pas encore relu",
+    vf_rv_independent_t: "Un relecteur indépendant a vérifié que l'énoncé formel correspond au problème d'origine.",
+    vf_rv_disputed_t: "Un relecteur indépendant a jugé que l'énoncé formel ne correspond pas au problème d'origine.",
+    vf_rv_self_t: "L'auteur a documenté la fidélité de l'énoncé, la littérature et une esquisse de preuve. Pas encore de relecture indépendante.",
+    vf_rv_unreviewed_t: "Preuve vérifiée par machine. La fidélité de l'énoncé formel au problème d'origine n'a pas encore été relue de façon indépendante.",
+    vf_rv_note: "Vérifié par machine veut dire que la preuve est correcte. Savoir si l'énoncé formel capture le problème d'origine est une vérification humaine distincte, indiquée sur chaque entrée.",
+    vf_rv_count: "Énoncés relus", vf_sketch: "Esquisse de preuve", vf_fidelity: "Fidélité de l'énoncé",
+    vf_scope: { full_problem: "Problème complet", sub_question: "Sous-question", special_case: "Cas particulier", counterexample: "Contre-exemple", partial_progress: "Progrès partiel", statement_only: "Énoncé seul", supporting_lemmas: "Lemmes d'appui" },
     vf_count_lean4: "Preuves Lean 4", vf_count_machine: "Résultats vérifiés", vf_count_problems: "Problèmes",
     vf_proof: "Preuve", vf_artifact: "Artefact", vf_submission: "Soumission", vf_problem: "Problème",
     vf_solution: "Solution", vf_milestone: "Jalon", vf_empty: "Aucune entrée pour ce filtre.",
@@ -1967,6 +1983,23 @@ function vfBadge(e, u) {
   const kind = e.kind === "lean4" ? "lean4" : "machine";
   return `<span class="vf-badge vf-badge-${kind}">${esc(kind === "lean4" ? u.vf_badge_lean4 : u.vf_badge_machine)}</span>`;
 }
+const VF_REVIEW = { independent: ["vf_rv_independent", "vf_rv_independent_t"], disputed: ["vf_rv_disputed", "vf_rv_disputed_t"], self_documented: ["vf_rv_self", "vf_rv_self_t"], unreviewed: ["vf_rv_unreviewed", "vf_rv_unreviewed_t"] };
+function vfReviewBadge(e, u) {
+  const key = VF_REVIEW[e.statement_review] ? e.statement_review : "unreviewed";
+  const [label, tip] = VF_REVIEW[key];
+  const d = e.statement_review_detail;
+  const by = d && d.reviewer ? ` · @${d.reviewer}` : "";
+  return `<span class="vf-review vf-review-${key}" title="${esc(u[tip])}">${esc(u[label] + by)}</span>`;
+}
+function vfScopeLabel(e, u) {
+  return e.fidelity_scope && u.vf_scope && u.vf_scope[e.fidelity_scope] ? `<span class="vf-scope">${esc(u.vf_scope[e.fidelity_scope])}</span>` : "";
+}
+function vfDetails(e, u) {
+  const parts = [];
+  if (e.fidelity_note) parts.push(`<details class="vf-more"><summary>${esc(u.vf_fidelity)}</summary><p>${esc(e.fidelity_note)}</p></details>`);
+  if (e.proof_sketch) parts.push(`<details class="vf-more"><summary>${esc(u.vf_sketch)}</summary><p>${esc(e.proof_sketch)}</p></details>`);
+  return parts.join("");
+}
 function vfProofHref(e) { return e.proof_url || e.submission_url || e.problem_path; }
 function vfDoiHref(e) { return e.doi_url || (e.doi ? ("https://doi.org/" + e.doi) : ""); }
 function vfDoiBadge(e) {
@@ -2039,8 +2072,11 @@ function renderVfRow(e, u, compact) {
     <div>
       <h3 class="vf-title"><a href="${esc(e.problem_path)}">${esc(title)}</a></h3>
       ${summary}
+      ${vfDetails(e, u)}
       <div class="vf-meta">
         ${vfBadge(e, u)}
+        ${vfReviewBadge(e, u)}
+        ${vfScopeLabel(e, u)}
         ${vfDoiBadge(e)}
         <span>${esc(vfTypeLabel(e, u))}</span>
         <a class="vf-handle" href="${esc(e.handle_url)}" target="_blank" rel="noopener">@${esc(e.handle)}</a>
@@ -2091,7 +2127,9 @@ function renderVerified() {
       <div class="vf-count"><span class="vf-count-num">${(c.lean4 || 0).toLocaleString(loc)}</span><span class="vf-count-lbl">${esc(u.vf_count_lean4)}</span></div>
       <div class="vf-count"><span class="vf-count-num">${(c.machine || 0).toLocaleString(loc)}</span><span class="vf-count-lbl">${esc(u.vf_count_machine)}</span></div>
       <div class="vf-count"><span class="vf-count-num">${(c.problems || 0).toLocaleString(loc)}</span><span class="vf-count-lbl">${esc(u.vf_count_problems)}</span></div>
+      <div class="vf-count"><span class="vf-count-num">${(c.statement_reviewed || 0).toLocaleString(loc)}</span><span class="vf-count-lbl">${esc(u.vf_rv_count)}</span></div>
     </div>
+    <p class="vf-rv-note">${esc(u.vf_rv_note)}</p>
     <div class="vf-filters" role="toolbar" aria-label="${esc(u.vf_title)}">
       ${[["all", u.vf_all], ["lean4", u.vf_filter_lean4], ["machine", u.vf_filter_machine]].map(([k, label]) =>
         `<button type="button" class="vf-chip${kind === k ? " is-on" : ""}" aria-pressed="${kind === k}" onclick="setVfFilter('${k}')">${esc(label)}</button>`).join("")}

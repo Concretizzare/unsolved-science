@@ -489,6 +489,64 @@ def _check_lean_proof(target: pathlib.Path, res: "Result", pid: str) -> None:
                             "(a clean proof of a weaker statement is not a solution)")
 
 
+# --------------------------------------------------------------------------- statement fidelity
+# Lean checks the proof, not the question. These fields make the remaining human questions
+# explicit for every new Lean result: is the formal statement the real problem (or which part of
+# it), was the literature checked, and can a reader follow the argument without the source?
+FIDELITY_REQUIRED_FROM = "2026-12-07"  # submissions dated earlier are grandfathered (legacy)
+FIDELITY_FIELDS = ("statement_fidelity", "literature", "proof_sketch")
+_LEAN_DECL_RE = re.compile(
+    r"(?m)^[ \t]*(?:@\[[^\]]*\][ \t]*)?(?:(?:private|protected|noncomputable)[ \t]+)*"
+    r"(?:theorem|lemma|def|abbrev|instance|structure|inductive|class)[ \t]+([^\s:({\[]+)")
+
+
+def is_lean_result(data: dict[str, Any]) -> bool:
+    return (data.get("contribution_type") in MACHINE_CHECKED_TYPES
+            and str(data.get("proof_file") or "").lower().endswith(".lean"))
+
+
+def fidelity_required(data: dict[str, Any]) -> bool:
+    """New Lean solutions/milestones must document statement fidelity, literature and a proof sketch."""
+    return is_lean_result(data) and str(data.get("date") or "") >= FIDELITY_REQUIRED_FROM
+
+
+def missing_fidelity_fields(data: dict[str, Any]) -> list[str]:
+    return [k for k in FIDELITY_FIELDS if not data.get(k)]
+
+
+def lean_declared_names(src: str) -> set[str]:
+    """Short (last-component) names of the declarations a Lean file adds (static, comments stripped)."""
+    here = str(pathlib.Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import lean_check  # tools/lean_check.py
+
+    code = lean_check.strip_comments_and_strings(src)
+    return {m.group(1).split(".")[-1] for m in _LEAN_DECL_RE.finditer(code)}
+
+
+def check_statement_fidelity(data: dict[str, Any], lean_target: pathlib.Path | None, res: "Result") -> None:
+    """Cross-check the optional fidelity metadata against the Lean file (names must exist)."""
+    sf = data.get("statement_fidelity")
+    if isinstance(sf, dict) and lean_target is not None:
+        try:
+            names = lean_declared_names(lean_target.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            names = set()
+        missing = [n for n in sf.get("main_theorems") or [] if str(n).split(".")[-1] not in names]
+        if missing:
+            res.fail("statement_fidelity.main_theorems not declared in the Lean proof: " + ", ".join(missing))
+    lit = data.get("literature")
+    if isinstance(lit, dict) and lit.get("status") == "not_checked":
+        res.human_review.append("literature.status is 'not_checked': a reviewer checks whether the result is already known")
+    if fidelity_required(data):
+        gaps = missing_fidelity_fields(data)
+        if gaps:
+            res.fail("new Lean results must document " + ", ".join(gaps) + " (see CONTRIBUTING.md, "
+                     "'Statement fidelity and literature'; `python tools/unsolved.py submit-init <ID> "
+                     "--proof-file artifacts/<slug>/Proof.lean` writes a template)")
+
+
 def _sci_kind(target: pathlib.Path) -> str | None:
     here = str(pathlib.Path(__file__).resolve().parent)
     if here not in sys.path:
@@ -621,6 +679,9 @@ def check_submission(
                 elif key == "proof_file":
                     res.human_review.append("proof_file is not machine-checked (only .lean proofs and chemistry/biology "
                                             "artifacts are): a maintainer must run/inspect it")
+    if is_lean_result(data):
+        lean_target = _resolve_inside(path.parent, data["proof_file"])
+        check_statement_fidelity(data, lean_target if lean_target is not None and lean_target.is_file() else None, res)
     if payload is not None:
         res.payload_sha256 = sha256_hex(canonical_json(payload))
     if not res.ok:

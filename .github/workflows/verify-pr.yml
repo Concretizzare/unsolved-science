@@ -47,6 +47,9 @@ jobs:
       - name: Lean 4 integration tests (library data, Python/JS matching parity, proof gate)
         run: python tests/test_lean_integration.py
 
+      - name: Statement fidelity (vacuity lint, fidelity/literature/proof-sketch metadata, independent statement reviews)
+        run: python tests/test_statement_fidelity.py
+
       - name: Chemistry / biology in-silico tests, dependency-free part (repro manifests, problem tagging, JS parity, gate; RDKit runs in chem-bio-verify.yml)
         run: python tests/test_chem_bio.py
 

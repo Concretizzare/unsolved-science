@@ -344,6 +344,38 @@ def _print_result(res: "sl.Result") -> None:
         print(f"   verifier: {json.dumps(brief, ensure_ascii=False)}")
 
 
+def _fidelity_template() -> dict[str, Any]:
+    """Statement-fidelity / literature / proof-sketch placeholders for a new Lean result."""
+    return {
+        "statement_fidelity": {
+            "main_theorems": ["TODO_main_theorem_name"],
+            "scope": "TODO-PICK one of: " + " | ".join(
+                sl.load_schema("submission.schema.json")["properties"]["statement_fidelity"]["properties"]["scope"]["enum"]),
+            "note": "TODO: compare the Lean statement with the published one: what is formalized, what is a hypothesis, "
+                    "which custom definitions it relies on, what stays informal (40+ characters).",
+        },
+        "literature": {
+            "status": "TODO-PICK one of: new_result | extends_known_result | known_result_new_formalization | partially_known | not_checked",
+            "search_notes": "TODO: where you searched for prior work (citing papers, arXiv, Mathlib, formal-conjectures) and what you found.",
+            "prior_work": [],
+        },
+        "proof_sketch": "TODO: outline the argument for a human reader: key idea, main lemmas in order, and where each lives in the Lean file (80+ characters).",
+    }
+
+
+def _load_fidelity(path: str) -> dict[str, Any] | None:
+    """Read --fidelity FILE: a JSON object with statement_fidelity, literature and proof_sketch."""
+    try:
+        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"--fidelity must be a readable JSON file: {exc}", file=sys.stderr)
+        return None
+    if not isinstance(data, dict):
+        print("--fidelity must contain a JSON object", file=sys.stderr)
+        return None
+    return {k: data[k] for k in sl.FIDELITY_FIELDS if k in data}
+
+
 def cmd_submit_init(args: argparse.Namespace) -> int:
     pid = args.problem_id.upper()
     if not _check_problem(pid):
@@ -372,6 +404,8 @@ def cmd_submit_init(args: argparse.Namespace) -> int:
         entry["artifact_file"] = args.artifact_file
     if args.proof_file:
         entry["proof_file"] = args.proof_file
+        if args.proof_file.lower().endswith(".lean") and args.type in sl.MACHINE_CHECKED_TYPES:
+            entry.update(_fidelity_template())
     if args.type == "spec_audit":
         entry["spec_issue"] = {
             "loophole": args.loophole or "TODO: describe the loophole / underspecified definition.",
@@ -576,6 +610,11 @@ def cmd_submit(args: argparse.Namespace) -> int:
         entry["agent"] = args.agent
     if args.reference:
         entry["references"] = args.reference
+    if getattr(args, "fidelity", "") and not args.dead_end:
+        fid = _load_fidelity(args.fidelity)
+        if fid is None:
+            return 1
+        entry.update(fid)
 
     path = sl.submission_path(kind, pid, handle, slug)
     if path.exists() and not args.force:
@@ -743,6 +782,8 @@ def main() -> int:
     p_sub.add_argument("--prediction-ref", default="", help="lab_confirmation: id of the prediction (PROBLEM-ID/handle-slug)")
     p_sub.add_argument("--prediction-url", default="", help="lab_confirmation: optional PR or commit URL for the prediction")
     p_sub.add_argument("--reference", action="append", help="http(s) reference (repeatable)")
+    p_sub.add_argument("--fidelity", default="", help="Lean results: JSON file with statement_fidelity, literature and proof_sketch "
+                       "(required for Lean solutions/milestones from 2026-12-07; see CONTRIBUTING.md)")
     p_sub.add_argument("--notes", default="", help="Notes for the maintainer (PR body)")
     p_sub.add_argument("--slug", default="")
     p_sub.add_argument("--force", action="store_true", help="Overwrite an existing file with the same name")

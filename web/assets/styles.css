@@ -2241,6 +2241,16 @@ body.page-home .live-feed-card {
 }
 .vf-badge-lean4 { color: var(--emerald); background: rgba(48, 209, 88, .12); border: 1px solid rgba(48, 209, 88, .28); }
 .vf-badge-machine { color: var(--accent); background: rgba(41, 151, 255, .12); border: 1px solid rgba(41, 151, 255, .28); }
+.vf-review, .vf-scope { display: inline-flex; align-items: center; padding: .14rem .5rem; border-radius: 999px; font-size: .72rem; font-weight: 600; letter-spacing: .01em; }
+.vf-review-independent { color: var(--emerald); border: 1px solid rgba(48, 209, 88, .45); }
+.vf-review-disputed { color: #ff453a; border: 1px solid rgba(255, 69, 58, .45); }
+.vf-review-self_documented { color: #ff9f0a; border: 1px solid rgba(255, 159, 10, .4); }
+.vf-review-unreviewed { color: var(--text-tertiary); border: 1px dashed rgba(255, 255, 255, .25); }
+.vf-scope { color: var(--text-secondary); background: rgba(255, 255, 255, .06); }
+.vf-rv-note { margin: 0 0 1rem; max-width: 48rem; font-size: .82rem; color: var(--text-tertiary); line-height: 1.5; }
+.vf-more { margin: 0 0 .6rem; max-width: 48rem; font-size: .86rem; color: var(--text-secondary); }
+.vf-more summary { cursor: pointer; color: var(--text-tertiary); font-size: .8rem; }
+.vf-more p { margin: .4rem 0 0; line-height: 1.55; white-space: pre-line; }
 a.vf-doi {
   display: inline-flex; align-items: center;
   font-family: var(--mono); font-size: .68rem; font-weight: 600;

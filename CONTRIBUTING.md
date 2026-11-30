@@ -49,6 +49,36 @@ If your result is a theorem, submit it as a `.lean` proof. Check it first with
 `sorry` / `admit` / `axiom`, and only `propext`, `Classical.choice`, `Quot.sound` are used. See `formal/README.md`
 and `python tools/unsolved.py lean-libs <ID>` for the libraries to build on.
 
+CI also rejects `opaque` declarations and syntactically vacuous statements (a `False`, `¬True` or `0 = 1`
+hypothesis, or a theorem whose statement is just `True`).
+
+### Statement fidelity and literature (Lean results)
+
+Lean checks that a proof is correct. It does not check that the formal statement is the open problem. A clean proof
+of a weakened, trivialized or already-known statement is not progress, so Lean `solution` and `milestone`
+submissions dated **2026-12-07 or later** must include (earlier submissions are grandfathered and shown as
+"statement not yet reviewed"):
+
+| Field | What it says |
+|---|---|
+| `statement_fidelity.main_theorems` | Lean names of the theorem(s) that state the result (CI checks they exist in the file). |
+| `statement_fidelity.scope` | `full_problem`, `sub_question`, `special_case`, `counterexample`, `partial_progress`, `statement_only`, or `supporting_lemmas` (the Lean file checks steps of an argument proved on paper). |
+| `statement_fidelity.note` | How the Lean statement matches the published one: what is formalized, what is a hypothesis, which custom definitions it relies on, what stays informal. |
+| `statement_fidelity.source_statement_url` | Optional link to the exact published statement. |
+| `literature.status` | `new_result`, `extends_known_result`, `known_result_new_formalization`, `partially_known`, or `not_checked` (flagged for review). |
+| `literature.search_notes` / `prior_work` | Where you looked for prior work (papers citing the source, arXiv, Mathlib, formal-conjectures) and the closest results. |
+| `proof_sketch` | Human-readable outline: key idea, main lemmas in order, where each lives in the Lean file. |
+
+`python tools/unsolved.py submit-init <ID> --proof-file artifacts/<slug>/Proof.lean ...` writes a template, and
+`python tools/unsolved.py submit <ID> --code ./Proof.lean --fidelity ./fidelity.json ...` merges a JSON file with these
+three fields into the submission.
+
+**Independent statement review.** Anyone who is not the submitter can review a `/verified` entry: compare the Lean
+statement with the source and add a row to `web/data/statement_reviews.json` (`submission`, `reviewer`, `verdict`
+= `faithful` / `faithful_partial` / `not_faithful` / `trivialized`, `date`, `note`, optional `url`) in a pull request.
+Maintainers merge it after reading the note. The `/verified` page then shows "Statement reviewed" (or "Statement
+disputed") instead of "Statement not yet reviewed". Self-reviews are ignored.
+
 ### Quantum circuits, states, stabilizers, QEC syndromes (optional Moonlab backend)
 
 For quantum physics / quantum information problems, describe the circuit and the claims in a JSON payload with

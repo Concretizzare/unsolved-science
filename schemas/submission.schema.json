@@ -19,6 +19,26 @@
     "payload": {"type": "object", "description": "Inline verifier input. For problems with a machine verifier this is exactly what the verifier receives."},
     "artifact_file": {"type": "string", "pattern": "^artifacts/[A-Za-z0-9._/-]+$", "description": "Path relative to this file's folder, inside artifacts/. A .json artifact is used as verifier input when no payload is given."},
     "proof_file": {"type": "string", "pattern": "^artifacts/[A-Za-z0-9._/-]+$", "description": "Formal proof or notebook (e.g. .lean, .v, .ipynb) relative to this file's folder, inside artifacts/. Reviewed by maintainers."},
+    "statement_fidelity": {
+      "type": "object", "additionalProperties": false, "required": ["main_theorems", "scope", "note"],
+      "description": "Required for Lean solutions and milestones dated 2026-12-07 or later (earlier ones are grandfathered). Says which Lean declarations carry the result and how faithfully they formalize the catalog problem. Lean checks the proof, not whether the statement is the real question.",
+      "properties": {
+        "main_theorems": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_'.]*$", "maxLength": 200}, "description": "Names of the theorem(s) that state the result. CI checks each one is declared in the proof file."},
+        "scope": {"enum": ["full_problem", "sub_question", "special_case", "counterexample", "partial_progress", "statement_only", "supporting_lemmas"], "description": "How much of the problem the main theorems cover. 'supporting_lemmas' = the Lean file checks steps of an argument whose main claim is proved informally."},
+        "note": {"type": "string", "minLength": 40, "maxLength": 3000, "description": "Plain-language comparison of the Lean statement with the source statement: what is formalized, what is assumed as a hypothesis, which custom definitions the statement depends on, and what is left informal."},
+        "source_statement_url": {"type": "string", "pattern": "^https?://", "description": "Link to the exact published statement being formalized (paper page, section or problem list)."}
+      }
+    },
+    "literature": {
+      "type": "object", "additionalProperties": false, "required": ["status", "search_notes"],
+      "description": "Required for Lean solutions and milestones dated 2026-12-07 or later. Prior-art check: is the problem already solved, or the result already known?",
+      "properties": {
+        "status": {"enum": ["new_result", "extends_known_result", "known_result_new_formalization", "partially_known", "not_checked"], "description": "Honest status after the search. 'not_checked' is accepted but flagged for review."},
+        "search_notes": {"type": "string", "minLength": 30, "maxLength": 2000, "description": "Where and how you searched (e.g. citing papers on Google Scholar / arXiv since the source, Mathlib, formal-conjectures) and what you found."},
+        "prior_work": {"type": "array", "maxItems": 20, "items": {"type": "string", "pattern": "^https?://"}, "description": "Links to the closest prior results, including ones that already settle the question."}
+      }
+    },
+    "proof_sketch": {"type": "string", "minLength": 80, "maxLength": 6000, "description": "Required for Lean solutions and milestones dated 2026-12-07 or later. Human-readable outline of the argument: key idea, main lemmas in order, and where each lives in the Lean file."},
     "spec_issue": {
       "type": "object", "additionalProperties": false, "required": ["loophole", "proposed_fix"],
       "properties": {

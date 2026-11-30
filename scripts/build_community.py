@@ -46,6 +46,8 @@ WEB_DATA = ROOT / "web" / "data"
 GRAVEYARD_PATH = WEB_DATA / "graveyard.json"
 LEADERBOARD_PATH = WEB_DATA / "leaderboard.json"
 VERIFIED_PATH = WEB_DATA / "verified.json"
+STATEMENT_REVIEWS_PATH = WEB_DATA / "statement_reviews.json"
+REVIEW_VERDICTS = {"faithful", "faithful_partial", "not_faithful", "trivialized"}
 EMPIRICAL_PATH = WEB_DATA / "empirical_track.json"
 FLAGSHIP_PATH = WEB_DATA / "shards" / "flagship.json"
 BLOB_BASE = "https://github.com/Okidoki9903/unsolved-science/blob/main/"
@@ -210,6 +212,47 @@ def classify_verified(path: pathlib.Path, data: dict[str, Any], report: dict[str
     return None
 
 
+def load_statement_reviews(path: pathlib.Path = STATEMENT_REVIEWS_PATH) -> dict[str, dict[str, Any]]:
+    """Independent statement reviews keyed by submission path.
+
+    A review counts only when it is well formed and the reviewer is not the submitter
+    (checked in statement_review_status). Malformed rows are skipped, never guessed.
+    """
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for row in doc.get("reviews") or []:
+        if not isinstance(row, dict):
+            continue
+        sub, reviewer, verdict = row.get("submission"), row.get("reviewer"), row.get("verdict")
+        if not (isinstance(sub, str) and isinstance(reviewer, str) and reviewer.strip() and verdict in REVIEW_VERDICTS):
+            continue
+        out[sub] = row
+    return out
+
+
+def statement_review_status(data: dict[str, Any], review: dict[str, Any] | None) -> dict[str, Any]:
+    """Honest review label for one showcase entry.
+
+    independent      a reviewer other than the submitter checked the formal statement against the problem
+    disputed         an independent reviewer found the statement unfaithful or trivialized
+    self_documented  the submitter documented statement fidelity, literature and a proof sketch
+    unreviewed       machine-checked only (the default for every legacy entry)
+    """
+    handle = str(data.get("github_handle") or "").lower()
+    if review and str(review.get("reviewer", "")).lstrip("@").lower() != handle:
+        verdict = review["verdict"]
+        status = "disputed" if verdict in ("not_faithful", "trivialized") else "independent"
+        detail = {k: review[k] for k in ("reviewer", "verdict", "date", "note", "url") if review.get(k)}
+        detail["reviewer"] = str(detail.get("reviewer", "")).lstrip("@")
+        return {"statement_review": status, "statement_review_detail": detail}
+    if not sl.missing_fidelity_fields(data):
+        return {"statement_review": "self_documented"}
+    return {"statement_review": "unreviewed"}
+
+
 def verified_showcase(valid: list[sl.Result] | None = None) -> dict[str, Any]:
     """Deterministic list of machine-verified breakthroughs for the public showcase."""
     catalog = sl.catalog()
@@ -226,6 +269,7 @@ def verified_showcase(valid: list[sl.Result] | None = None) -> dict[str, Any]:
             if isinstance(data, dict):
                 rows.append((p, data, None))
 
+    reviews = load_statement_reviews()
     entries: list[dict[str, Any]] = []
     for path, data, report in rows:
         kind = classify_verified(path, data, report)
@@ -267,6 +311,17 @@ def verified_showcase(valid: list[sl.Result] | None = None) -> dict[str, Any]:
             "problem_path": f"/problems/#{pid}",
             "handle_url": f"https://github.com/{data['github_handle']}",
         }
+        entry.update(statement_review_status(data, reviews.get(sub_rel)))
+        sf = data.get("statement_fidelity") if isinstance(data.get("statement_fidelity"), dict) else {}
+        if sf.get("scope"):
+            entry["fidelity_scope"] = sf["scope"]
+        if sf.get("note"):
+            entry["fidelity_note"] = str(sf["note"]).strip()
+        lit = data.get("literature") if isinstance(data.get("literature"), dict) else {}
+        if lit.get("status"):
+            entry["literature_status"] = lit["status"]
+        if data.get("proof_sketch"):
+            entry["proof_sketch"] = str(data["proof_sketch"]).strip()
         if data.get("replication_of"):
             entry["replication_of"] = data["replication_of"]
         if rec:
@@ -282,18 +337,26 @@ def verified_showcase(valid: list[sl.Result] | None = None) -> dict[str, Any]:
     lean_n = sum(1 for e in entries if e["kind"] == "lean4")
     machine_n = sum(1 for e in entries if e["kind"] == "machine")
     problems = {e["problem_id"] for e in entries}
+    review_counts = Counter(e["statement_review"] for e in entries)
     dates = [e["date"] for e in entries if e["date"]]
     return {
         "updated_at": max(dates) if dates else SEED_DATE,
         "note": (
             "Machine-verified breakthroughs only: Lean 4 proofs (compiled, no sorry, standard axioms) "
-            "and results accepted by a registered verifier. Spec audits, reductions and dead ends are excluded."
+            "and results accepted by a registered verifier. Spec audits, reductions and dead ends are excluded. "
+            "Machine-checked means the proof is correct; whether the formal statement captures the original "
+            "problem is a separate human check, shown per entry as statement_review "
+            "(independent, disputed, self_documented or unreviewed)."
         ),
         "counts": {
             "lean4": lean_n,
             "machine": machine_n,
             "total": len(entries),
             "problems": len(problems),
+            "statement_reviewed": review_counts.get("independent", 0),
+            "statement_disputed": review_counts.get("disputed", 0),
+            "statement_self_documented": review_counts.get("self_documented", 0),
+            "statement_unreviewed": review_counts.get("unreviewed", 0),
         },
         "entries": entries,
     }

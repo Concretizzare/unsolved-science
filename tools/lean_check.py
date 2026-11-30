@@ -3,8 +3,9 @@
 
 A file PASSES only if all of these hold:
   1. static scan (comments and string literals stripped): no `sorry`, no `admit`, no `axiom`
-     declarations, no `unsafe` / `implemented_by` / `extern` / `debug.skipKernelTC` / `#exit`
-     escape hatches, and imports limited to Lean core, Std, Batteries, Mathlib, Aesop, Qq, Plausible;
+     or `opaque` declarations, no `unsafe` / `implemented_by` / `extern` / `debug.skipKernelTC` /
+     `#exit` escape hatches, no syntactically vacuous statement (a `False` / `0 = 1` hypothesis
+     or a bare `True` conclusion), and imports limited to Lean core, Std, Batteries, Mathlib, Aesop, Qq, Plausible;
   2. Lean compiles it with exit code 0 (toolchain from formal/lean-toolchain, Mathlib from formal/);
   3. an audit appended at the end of a temporary copy, run inside Lean, walks every declaration
      the file adds and calls `Lean.collectAxioms` on it: the only axioms allowed are
@@ -58,6 +59,20 @@ FORBIDDEN = [
     (re.compile(r"(?m)^[ \t]*#exit(?![\w'])"), "`#exit` (stops checking early)"),
     (re.compile(r"(?m)^[ \t]*prelude(?![\w'])"), "`prelude` (files must build on Lean core)"),
     (re.compile(r"(?<![\w.'])native_decide(?![\w'])"), "`native_decide` (trusts compiled code: adds the Lean.ofReduceBool axiom)"),
+    (re.compile(r"(?m)^[ \t]*(?:@\[[^\]]*\][ \t]*)?(?:(?:private|protected|noncomputable|unsafe|partial|scoped)[ \t]+)*opaque(?![\w'])"),
+     "`opaque` declaration (hides the definition: a theorem about an opaque constant says nothing checkable)"),
+]
+
+# Vacuity lint: statements that are true for a trivial reason, whatever the open problem says.
+# A hypothesis that is literally false makes every conclusion provable; a conclusion that is
+# literally `True` proves nothing. Conservative on purpose: only syntactically obvious cases.
+_FALSE_PROP = r"(?:False|¬[ \t]*True|0[ \t]*=[ \t]*1|1[ \t]*=[ \t]*0|\([ \t]*0[ \t]*:[ \t]*\w+[ \t]*\)[ \t]*=[ \t]*1)"
+VACUOUS = [
+    (re.compile(r"[(\[{][ \t]*(?:[^():\[\]{}\n]+:)?[ \t]*(?:Fact[ \t]+)?\(?" + _FALSE_PROP + r"\)?[ \t]*[)\]}]"),
+     "vacuous hypothesis (a binder of type `False`, `¬True` or `0 = 1` makes any statement provable)"),
+    (re.compile(r"(?m)^[ \t]*(?:@\[[^\]]*\][ \t]*)?(?:(?:private|protected)[ \t]+)?(?:theorem|lemma)[ \t]+[^\s:({\[]+"
+                r"(?:\s*[({\[][^(){}\[\]]*[)}\]])*\s*:\s*True\s*:="),
+     "vacuous conclusion (a theorem whose statement is `True` proves nothing)"),
 ]
 
 AUDIT = """
@@ -156,7 +171,7 @@ def static_scan(path: pathlib.Path, res: LeanResult, audit_only: bool = False) -
         res.fail("file is not UTF-8 text")
         return None
     code = strip_comments_and_strings(src)
-    for rx, label in ([] if audit_only else FORBIDDEN):
+    for rx, label in ([] if audit_only else FORBIDDEN + VACUOUS):
         hits = [code.count("\n", 0, m.start()) + 1 for m in rx.finditer(code)]
         if hits:
             res.fail(f"forbidden {label} at line(s) {', '.join(map(str, hits[:8]))}")

@@ -112,9 +112,31 @@ class StaticGate(unittest.TestCase):
             self.assertTrue(self.scan(f).ok, f)
 
     def test_bad_files_rejected_statically(self) -> None:
-        for name in ("Sorry", "Admit", "CustomAxiom", "NativeDecide", "ExitEarly", "FakeAuditLine"):
+        for name in ("Sorry", "Admit", "CustomAxiom", "NativeDecide", "ExitEarly", "FakeAuditLine",
+                     "Opaque", "VacuousHypothesis", "VacuousConclusion"):
             r = self.scan(ROOT / f"formal/selftest/should_fail/{name}.lean")
             self.assertFalse(r.ok, name)
+
+    def test_vacuity_lint_is_conservative(self) -> None:
+        bad = ["theorem a (h : False) : 1 = 2 := h.elim\n",
+               "theorem b {n : Nat} (h : 0 = 1) : n = 5 := by omega\n",
+               "theorem c [Fact False] : 1 = 2 := sorryless\n",
+               "theorem d (n : Nat) (hn : 0 < n) : True := trivial\n",
+               "opaque hidden : Nat\n"]
+        good = ["theorem e (h : ¬ False) (n : Nat) : n + 0 = n := by simp\n",
+                "theorem f (h : x ≠ 0) : x * 1 = x := by simp\n",
+                "theorem g (h : 0 = 1 → False) : True ∧ 1 = 1 := ⟨trivial, rfl⟩\n",
+                "def opaqueName : Nat := 3\ntheorem isTrue : opaqueName = 3 := rfl\n"]
+        tmp = ROOT / "formal" / "selftest" / "_tmp_vacuity.lean"
+        try:
+            for src in bad:
+                tmp.write_text(src, encoding="utf-8")
+                self.assertFalse(self.scan(tmp).ok, src)
+            for src in good:
+                tmp.write_text(src, encoding="utf-8")
+                self.assertTrue(self.scan(tmp).ok, (src, self.scan(tmp).errors))
+        finally:
+            tmp.unlink(missing_ok=True)
 
     def test_comments_and_strings_ignored(self) -> None:
         code = lean_check.strip_comments_and_strings('-- sorry\n/- admit /- nested sorry -/ -/\ndef s := "sorry"\ntheorem h\' : True := trivial\n')
