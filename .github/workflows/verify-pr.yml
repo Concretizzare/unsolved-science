@@ -50,6 +50,9 @@ jobs:
       - name: Statement fidelity (vacuity lint, fidelity/literature/proof-sketch metadata, independent statement reviews)
         run: python tests/test_statement_fidelity.py
 
+      - name: Literature sweep, offline (flags catalog entries that look already resolved; never changes status)
+        run: python tests/test_literature_sweep.py
+
       - name: Chemistry / biology in-silico tests, dependency-free part (repro manifests, problem tagging, JS parity, gate; RDKit runs in chem-bio-verify.yml)
         run: python tests/test_chem_bio.py
 

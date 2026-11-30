@@ -21,7 +21,7 @@ Scope:
 | # | Concern | Before this PR | After this PR |
 |---|---|---|---|
 | 1 | Independent statement review | **Partial** | **Partial (made visible)** |
-| 2 | Literature / prior-art checks | **Missing** | **Partial** |
+| 2 | Literature / prior-art checks | **Missing** | **Partial** (sweep flags 326 catalog entries) |
 | 3 | Unresolved objects / axioms / vacuity | **Partial (strong on axioms)** | **Partial+** |
 | 4 | Scaffolding (summary, sketch, structure) | **Partial** | **Partial+** |
 
@@ -115,7 +115,33 @@ Custom definitions (`Conjecture3`, `SinglePhaseDecomposition`, `PeriodicSolution
 - The catalog is imported from OpenAlex, arXiv and Wikipedia metadata. All 6,703 records are `status: open`. Nothing checks whether a problem has since been solved; survey papers from 2002–2019 (e.g. CCCG 2002, Kátai–Phong 2015) may contain questions answered later.
 - In the sample, at least four entries are known results formalized anew (the Beal / FLT corollaries, Collatz short cycles, the Shoup generic-group bound, unidirectional shear flows). They are useful formalizations, but they are not new mathematics, and nothing in the data says so.
 
+### Catalog-level finding: resolved problems listed as open
+
+The new `scripts/literature_sweep.py` was run offline on 6,680 catalog entries. It flags **326 likely-resolved
+candidates** for review:
+
+- **high: 167**
+  - 157 because the catalog entry's own source title announces a resolution ("A proof of the Kahn–Kalai conjecture", "A counterexample to the Hirsch Conjecture", "Solution to an open problem on …");
+  - 19 that match the curated list of famous resolutions, including `MATH-10362` Riemann hypothesis (Alpöge, Lean, 2026-11-20).
+- **medium: 126**, mostly merged spec audits that already say "already solved".
+- **low: 33**.
+
+Three root causes:
+
+1. **OpenAlex import.** It took papers that *solve* a problem as if they *posed* it, because "open problem" or "conjecture" appears in the title.
+2. **Wikipedia "recently solved" list.** Items from that list (`MATH-104xx`–`MATH-105xx`, e.g. "Kahn–Kalai conjecture (Jinyoung Park and Huy Tuan Pham, 2022).") were imported as open problems.
+3. **No feedback from spec audits to status.** Contributors already reported many of these in spec audits, but nothing turned those reports into a status change.
+
+The sweep changes no status. `MATH-10361` / `MATH-10362` are handled in PR #2404 (`web/data/external_results.json`, read-only here). The sweep will flag them as high once that file records the full-statement result.
+
 ### Verdict: missing (before), partial (after)
+
+What is now in place:
+- per-result `literature` metadata;
+- a CI-tested offline sweep;
+- a weekly online sweep (Wikipedia + OpenAlex) in `.github/workflows/literature-sweep.yml`.
+
+Triage of the 326 candidates is still a human job.
 
 ## 3. Unresolved objects, placeholders, smuggled axioms, vacuity
 
@@ -164,8 +190,13 @@ Custom definitions (`Conjecture3`, `SinglePhaseDecomposition`, `PeriodicSolution
    - The page shows the label, the scope, and expandable "Statement fidelity" / "Proof sketch" sections.
    - A one-line note on the page explains that machine-checked means the proof is correct, and that statement fidelity is a separate human check.
    - Counts include `statement_reviewed`.
-5. **Docs**: `CONTRIBUTING.md` ("Statement fidelity and literature", independent review process) and `web/agent.txt`.
-6. **Tests**: `tests/test_statement_fidelity.py` (14 tests, added to `verify-pr.yml`) and an extended `tests/test_lean_integration.py`.
+5. **Already-solved check**:
+   - `scripts/literature_sweep.py`: offline signals plus optional `--online` Wikipedia/OpenAlex checks, free APIs only.
+   - `web/data/known_resolutions.json`: curated resolutions plus an `acknowledged` triage list.
+   - `.github/workflows/literature-sweep.yml`: weekly run, read-only, results in the job summary and a JSON artifact.
+   - `tests/test_literature_sweep.py`, run in `verify-pr.yml`.
+6. **Docs**: `CONTRIBUTING.md` ("Statement fidelity and literature", independent review process) and `web/agent.txt`.
+7. **Tests**: `tests/test_statement_fidelity.py` (14 tests, added to `verify-pr.yml`) and an extended `tests/test_lean_integration.py`.
 
 ## Recommended follow-ups (not in this PR)
 
@@ -173,5 +204,5 @@ Custom definitions (`Conjecture3`, `SinglePhaseDecomposition`, `PeriodicSolution
 - **Count only reviewed results as solved.** Make `progress_summary` count a problem as **solved** only when its solution has an `independent` / `faithful` statement review. Report "machine-checked, statement unreviewed" separately.
 - **Review queue.** Seed a review queue with the scope-mismatch entries listed above. Ask their authors to add `statement_fidelity` (scope `supporting_lemmas` where accurate) and invite independent reviewers. Keep the tone collaborative: the underlying math may be right.
 - **Pin source statements.** Add a `formal_statement` / `source_statement_url` to catalog records, starting with the flagship and `MATH-*` problems, so that fidelity can be checked against a fixed target. Split multi-question survey problems into sub-questions.
-- **Periodic literature sweep.** For catalog problems from older surveys, check papers citing the source (OpenAlex `cited_by`) for later resolutions and mark them `known_solved` with a link.
+- **Triage the 167 high-confidence sweep candidates.** Add a `resolved` catalog status with a `resolved_by` reference, so a solved entry leaves the open list without being deleted. Also fix the OpenAlex/Wikipedia importers so they skip resolution-titled papers and "recently solved" items.
 - **Upstream statements.** For well-known conjectures, prefer statements already reviewed upstream (e.g. google-deepmind/formal-conjectures, Mathlib) and record the link.

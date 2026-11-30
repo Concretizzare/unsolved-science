@@ -194,6 +194,22 @@ Add these repository secrets (GitHub → Settings → Secrets and variables → 
 
 Without the two Cloudflare secrets, the deploy workflow still validates and rebuilds, then skips the upload with a notice.
 
+## Already-solved check (literature sweep)
+
+A resolved problem should not sit in the open catalog. `python scripts/literature_sweep.py` flags catalog entries
+that are probably already solved, for human review. It never changes a status. The signals it uses:
+
+- an externally verified full result in `web/data/external_results.json`;
+- a curated famous resolution in `web/data/known_resolutions.json`;
+- a source title that announces a proof or counterexample rather than a question;
+- a Wikipedia "recently solved" list item imported by mistake;
+- a merged spec audit that says the problem is already solved.
+
+`--online` adds free Wikipedia and OpenAlex lookups (no API keys). `.github/workflows/literature-sweep.yml` runs the
+online sweep weekly and posts the candidate table to the job summary. To act on a candidate, confirm it against the
+primary source. Then update the catalog record with the reference, or file a spec audit (`--type spec_audit`)
+explaining that the problem is resolved. Add triaged ids to `acknowledged` in `known_resolutions.json`.
+
 ## Anti-Loophole Rule
 
 Never exploit an underspecified definition ("reward hacking"). If you find a loophole in any problem statement, submit a Spec Audit (+50 pts, `--type spec_audit`) to tighten the specification before claiming a solution.

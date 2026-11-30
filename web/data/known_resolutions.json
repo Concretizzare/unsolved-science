@@ -1,0 +1,218 @@
+{
+  "note": "Curated list of famous problems with a widely accepted resolution, used by scripts/literature_sweep.py to flag catalog entries that are still listed as open. A match is only a flag for human review: the sweep never changes a catalog status. Each row: id, patterns (case-insensitive regexes matched against the catalog title), optional exclude (regex that cancels a match, e.g. generalized or stronger variants that remain open), resolution, year, sources. 'acknowledged' lists catalog ids a maintainer has already triaged; `scripts/literature_sweep.py --fail-on-new` only fails on high-confidence candidates not listed there.",
+  "resolutions": [
+    {
+      "id": "riemann-hypothesis",
+      "patterns": [
+        "^riemann hypothesis\\b",
+        "\\bthe riemann hypothesis\\b"
+      ],
+      "exclude": "generali[sz]|extended|grand|selberg|function field|dedekind|hecke",
+      "resolution": "Proved in Lean 4 (Mathlib's RiemannHypothesis) by L. Alpöge with Claude, 2026-11-20; Lean FRO + Mathlib Initiative joint statement",
+      "year": 2026,
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+        "https://math.mit.edu/~drew/grh/index.html"
+      ]
+    },
+    {
+      "id": "grh-dirichlet",
+      "patterns": [
+        "generali[sz]ed riemann hypothesis.*dirichlet",
+        "dirichlet.*generali[sz]ed riemann hypothesis",
+        "^grh\\b.*dirichlet"
+      ],
+      "exclude": "extended|selberg|hecke|number field",
+      "resolution": "GRH for all Dirichlet L-functions proved in Lean 4 by L. Alpöge with Claude, 2026-11",
+      "year": 2026,
+      "sources": [
+        "https://math.mit.edu/~drew/grh/index.html",
+        "https://math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/"
+      ]
+    },
+    {
+      "id": "poincare",
+      "patterns": [
+        "poincar[eé] conjecture"
+      ],
+      "exclude": "smooth|differential|4-dimensional|four-dimensional|generali[sz]",
+      "resolution": "Proved by G. Perelman (2002-2003)",
+      "year": 2003,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Poincar%C3%A9_conjecture"
+      ]
+    },
+    {
+      "id": "flt",
+      "patterns": [
+        "fermat'?s last theorem"
+      ],
+      "resolution": "Proved by A. Wiles (with R. Taylor), 1995",
+      "year": 1995,
+      "sources": [
+        "https://doi.org/10.2307/2118559"
+      ]
+    },
+    {
+      "id": "four-color",
+      "patterns": [
+        "four[- ]colou?r (theorem|conjecture|problem)"
+      ],
+      "resolution": "Proved by Appel and Haken (1976); formal proof by Gonthier (Coq, 2005)",
+      "year": 1976,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Four_color_theorem"
+      ]
+    },
+    {
+      "id": "kepler",
+      "patterns": [
+        "kepler conjecture"
+      ],
+      "resolution": "Proved by T. Hales (2005); formal proof (Flyspeck project, 2017)",
+      "year": 2017,
+      "sources": [
+        "https://doi.org/10.1017/fmp.2017.1"
+      ]
+    },
+    {
+      "id": "catalan",
+      "patterns": [
+        "catalan'?s conjecture"
+      ],
+      "resolution": "Proved by P. Mihăilescu (2002)",
+      "year": 2002,
+      "sources": [
+        "https://doi.org/10.1515/crll.2004.048"
+      ]
+    },
+    {
+      "id": "sensitivity",
+      "patterns": [
+        "sensitivity conjecture"
+      ],
+      "resolution": "Proved by H. Huang (2019)",
+      "year": 2019,
+      "sources": [
+        "https://doi.org/10.4007/annals.2019.190.3.6"
+      ]
+    },
+    {
+      "id": "duffin-schaeffer",
+      "patterns": [
+        "duffin[- –]schaeffer conjecture"
+      ],
+      "exclude": "higher dimension|inhomogeneous|multiplicative",
+      "resolution": "Proved by D. Koukoulopoulos and J. Maynard (2020)",
+      "year": 2020,
+      "sources": [
+        "https://doi.org/10.4007/annals.2020.192.1.5"
+      ]
+    },
+    {
+      "id": "kahn-kalai",
+      "patterns": [
+        "kahn[- –]kalai"
+      ],
+      "exclude": "fractional",
+      "resolution": "Expectation-threshold conjecture proved by J. Park and H. T. Pham (2024)",
+      "year": 2024,
+      "sources": [
+        "https://doi.org/10.1090/jams/1028"
+      ]
+    },
+    {
+      "id": "ternary-goldbach",
+      "patterns": [
+        "(ternary|weak|odd) goldbach"
+      ],
+      "resolution": "Proved by H. Helfgott (2013 preprints; widely accepted)",
+      "year": 2013,
+      "sources": [
+        "https://arxiv.org/abs/1312.7748"
+      ]
+    },
+    {
+      "id": "mertens",
+      "patterns": [
+        "mertens conjecture"
+      ],
+      "resolution": "Disproved by Odlyzko and te Riele (1985)",
+      "year": 1985,
+      "sources": [
+        "https://doi.org/10.1515/crll.1985.357.138"
+      ]
+    },
+    {
+      "id": "hirsch",
+      "patterns": [
+        "hirsch conjecture"
+      ],
+      "exclude": "polynomial|linear",
+      "resolution": "Disproved by F. Santos (2012)",
+      "year": 2012,
+      "sources": [
+        "https://doi.org/10.4007/annals.2012.176.1.7"
+      ]
+    },
+    {
+      "id": "csp-dichotomy",
+      "patterns": [
+        "csp dichotomy",
+        "constraint satisfaction.*dichotomy conjecture",
+        "feder[- –]vardi"
+      ],
+      "resolution": "Proved independently by A. Bulatov and D. Zhuk (2017)",
+      "year": 2017,
+      "sources": [
+        "https://doi.org/10.1145/3402029"
+      ]
+    },
+    {
+      "id": "onsager",
+      "patterns": [
+        "onsager'?s conjecture"
+      ],
+      "resolution": "Proved by P. Isett (2018); Buckmaster–De Lellis–Székelyhidi–Vicol",
+      "year": 2018,
+      "sources": [
+        "https://doi.org/10.4007/annals.2018.188.3.4"
+      ]
+    },
+    {
+      "id": "ringel",
+      "patterns": [
+        "ringel'?s conjecture"
+      ],
+      "resolution": "Proved for large n by Montgomery, Pokrovskiy and Sudakov (2021); Keevash and Staden",
+      "year": 2021,
+      "sources": [
+        "https://doi.org/10.1007/s00039-021-00576-2"
+      ]
+    },
+    {
+      "id": "erdos-faber-lovasz",
+      "patterns": [
+        "erd[oő]s[- –]faber[- –]lov[aá]sz"
+      ],
+      "resolution": "Proved for all large n by Kang, Kelly, Kühn, Methuku and Osthus (2023)",
+      "year": 2023,
+      "sources": [
+        "https://arxiv.org/abs/2101.04698"
+      ]
+    },
+    {
+      "id": "kakeya-r3",
+      "patterns": [
+        "kakeya.*(three|3)[- ]dimension",
+        "kakeya.*\\br\\^?3\\b"
+      ],
+      "resolution": "Kakeya set conjecture in R^3 proved by H. Wang and J. Zahl (2025 preprint)",
+      "year": 2025,
+      "sources": [
+        "https://arxiv.org/abs/2502.17655"
+      ]
+    }
+  ],
+  "acknowledged": []
+}

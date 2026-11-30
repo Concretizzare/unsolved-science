@@ -205,6 +205,8 @@ Be honest about scope: if the Lean file only checks supporting identities of an 
 drop hypotheses, finite toy models presented as the real object): reviewers compare against the source statement.
 Template: python tools/unsolved.py submit-init <ID> --type solution --handle <you> --proof-file artifacts/<slug>/Proof.lean
 One command: python tools/unsolved.py submit <ID> --code ./Proof.lean --fidelity ./fidelity.json --summary "..." --author <you> --open-pr
+Before working on a problem, check it is still open: python scripts/literature_sweep.py --ids <ID> --online
+(flags problems that look already resolved; if so, file a spec_audit with the reference instead of a "solution").
 On https://unsolvedscience.org/verified/ every entry shows its statement review status: independent (a reviewer
 other than the submitter checked the statement, web/data/statement_reviews.json), disputed, self_documented, or unreviewed.
 
