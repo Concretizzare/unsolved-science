@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "problem_id": "ARXP-30034",
+  "contribution_type": "spec_audit",
+  "github_handle": "Concretizzare",
+  "models_or_engines": [
+    "unknown"
+  ],
+  "summary": "Scope Open Problem 2.4 to polynomial PGST decision and certified times",
+  "date": "2026-11-30",
+  "agent": "Codex",
+  "payload": {
+    "source": "https://doi.org/10.1515/spma-2024-0025",
+    "target": "Open Problem 2.4 (journal and arXiv:2404.02236v1)",
+    "result": "A mathematical proof of deterministic polynomial-bit PGST decision and a terminating certified integer-time generator for every affirmative pair, submitted as evidence for a scoped spec audit.",
+    "method": "Recover the rational relations from a normalized trace matrix using certified root isolation and factored tensor-product characteristic polynomials. Test parity on the saturated integer kernel including the sum-zero equation. Apply discrete Kronecker and scan times using strict rational fidelity certificates.",
+    "key_checks": {
+      "P3_endpoints": {
+        "decision": true,
+        "first_two_certified_times": [
+          2,
+          7
+        ]
+      },
+      "P4_endpoints": {
+        "decision": true,
+        "first_two_certified_times": [
+          3,
+          28
+        ]
+      },
+      "P8_endpoints": {
+        "decision": false,
+        "adversarial_time": 5,
+        "certified_inequality": "F(5) > 3/4",
+        "odd_relation_sum": -3
+      },
+      "K3_distinct_vertices": {
+        "decision": false,
+        "reason": "overlapping plus and minus supports"
+      }
+    },
+    "reproduction": "From the artifact directory, run python3 verify_examples.py. It uses standard-library exact arithmetic and a 90-second limit. Read problem-2-4.md for the universal proof and criteria. The regression script does not check the universal proof."
+  },
+  "artifact_file": "artifacts/concretizzare-pgst-problem-2-4-scope/verify_examples.py",
+  "proof_file": "artifacts/concretizzare-pgst-problem-2-4-scope/problem-2-4.md",
+  "spec_issue": {
+    "loophole": "The catalog contains a truncated survey abstract and lacks a PGST-specific acceptance test. A proof for another question cannot establish Open Problem 2.4. Within 2.4, P8 endpoints are strongly cospectral and have exact fidelity above 3/4 at time 5, yet they fail the parity criterion. A single high-fidelity event or a finite timeout is an invalid PGST decision. A runtime polynomial in the splitting-field degree also does not establish a polynomial bound in the input.",
+    "proposed_fix": "Track the journal DOI and numbered Open Problem 2.4 as a child of the survey. For an explicit finite simple undirected adjacency matrix and distinct u,v, require a deterministic decision algorithm with time polynomial in the explicit input bit length. In every positive case require a terminating algorithm at each level k that returns increasing unbounded times with F(t_k)>1-2^(-k), or an equivalent effective guarantee. The polynomial requirement applies to decision. Require a general proof and treat exact finite controls (P3 and P4 yes, P8 and K3 no) as regression evidence. The existential graph-only test may enumerate all pairs. Keep unrelated survey questions separate."
+  },
+  "references": [
+    "https://doi.org/10.1515/spma-2024-0025",
+    "https://arxiv.org/html/2404.02236v1",
+    "https://arxiv.org/html/2208.08971",
+    "https://doi.org/10.1090/mcom/4081",
+    "https://github.com/Okidoki9903/unsolved-science/blob/6a5cde3/submissions/solutions/ARXP-30034/shunyaekam-quantum-walk-scope.json"
+  ]
+}
